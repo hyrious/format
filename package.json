@@ -1,0 +1,20 @@
+{
+  "name": "format",
+  "version": "1.0.0",
+  "description": "An opinionated JavaScript/TypeScript code formatter",
+  "main": "src/index.js",
+  "bin": {
+    "format": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node test/test.js",
+    "format": "node src/cli.js"
+  },
+  "keywords": ["formatter", "javascript", "typescript", "asi", "semicolon"],
+  "author": "hyrious",
+  "license": "ISC",
+  "dependencies": {
+    "acorn": "^8.15.0",
+    "acorn-walk": "^8.3.4"
+  }
+}
