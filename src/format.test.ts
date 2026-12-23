@@ -42,6 +42,13 @@ test('terminates inline bodies and respects ASI boundaries', () => {
   check('for (\n  ;\n  ;\n) break;', 'for (\n  ;\n  ;\n) break;')
 })
 
+test('preserves line breaks between nested control statements', () => {
+  check('if(ready)while(running){\ntick()\n}', 'if (ready) while (running) {\n  tick()\n}')
+  check('if(ready)\nwhile(running){\ntick()\n}', 'if (ready)\n  while (running) {\n    tick()\n  }')
+  check('if(ok)for(let x of xs)if(x)run(x)', 'if (ok) for (let x of xs) if (x) run(x);')
+  check('for(let x of xs) // filter\n\tif(x)run(x)', 'for (let x of xs) // filter\n\tif (x) run(x);')
+})
+
 test('moves leading semicolons without moving comments or blank lines', () => {
   check('foo()\n;[1,2,3].map()', 'foo();\n[1, 2, 3].map()')
   check('foo()\n;(bar)()', 'foo();\n(bar)()')

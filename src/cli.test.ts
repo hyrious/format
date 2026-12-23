@@ -32,7 +32,7 @@ test('CLI prints help and version and rejects incompatible arguments', t => {
   const { run } = project(t)
   assert.match(run(['-h']).stdout, /--stdin-filepath/)
   for (const flag of ['-v', '-V', '--version']) {
-    assert.equal(run([flag]).stdout, 'Version: ' + pkg.version + '\n')
+    assert.equal(run([flag]).stdout, pkg.name + ', ' + pkg.version + '\n')
   }
   for (const args of [['--write', '--check'], ['--list-different', '--check'], ['--tab-size', '0'], ['--write', '--stdin-filepath', 'a.js'], ['--unknown']]) {
     assert.match(run(args, 1).stderr, /^hfmt:/)
