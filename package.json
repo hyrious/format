@@ -1,0 +1,38 @@
+{
+  "name": "@hyrious/format",
+  "version": "0.1.0",
+  "description": "Opinionated JavaScript and TypeScript formatter",
+  "author": "hyrious <hyrious@outlook.com>",
+  "license": "MIT",
+  "repository": "hyrious/format",
+  "type": "module",
+  "types": "./dist/format.d.ts",
+  "exports": "./dist/format.js",
+  "bin": {
+    "hfmt": "./dist/format.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.ts && npx --yes -p typescript@6.0.3 -p @hyrious/dts@0.3.9 dts src/format.ts -o dist/format.d.ts 1>&2",
+    "prepack": "npm run build",
+    "test": "node --test \"src/*.test.ts\""
+  },
+  "dependencies": {
+    "oxc-parser": "0.148.0"
+  },
+  "allowScripts": {
+    "esbuild": true
+  },
+  "devDependencies": {
+    "@hyrious/configs": "^0.1.6",
+    "@stylistic/eslint-plugin": "6.1.0",
+    "@types/estree": "^1.0.11",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/visitor-keys": "8.77.0",
+    "esbuild": "^0.28.2",
+    "eslint-parser-oxc": "0.1.1",
+    "ignore": "^7.0.18"
+  }
+}
