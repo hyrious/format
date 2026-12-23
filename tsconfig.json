@@ -1,4 +1,4 @@
 {
-  "include": ["src", "build.ts"],
+  "include": ["src", "site", "build.ts"],
   "extends": "@hyrious/configs/tsconfig.node.json"
 }

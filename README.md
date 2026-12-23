@@ -7,6 +7,8 @@ An opinionated formatter for JavaScript, TypeScript, JSX and TSX.
 
 This package bundles [`@stylistic/eslint-plugin`](https://github.com/eslint-stylistic/eslint-stylistic).
 
+Try the [playground](https://hyrious.me/format/). To run it locally, use `npm ci` and `npm run dev`. The browser loads Oxc WASM from jsDelivr.
+
 ## Style
 
 Preserve declaration line breaks and use `quoteProps: 'consistent'`.

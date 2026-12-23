@@ -1,0 +1,355 @@
+@import "@shikijs/magic-move/style.css";
+
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --ink: #28282b;
+  --quiet: #71717a;
+  --line: #e6e6e8;
+  --hover: #f4f4f5;
+  --accent: #087e69;
+  --wash: #e9f8f3;
+  --error: #c53141;
+  --gutter: #95959e;
+}
+:root.dark {
+  color-scheme: dark;
+  --bg: #121212;
+  --ink: #e4e4e7;
+  --quiet: #a1a1aa;
+  --line: #2b2b2e;
+  --hover: #262628;
+  --accent: #5ad6b5;
+  --wash: #15322c;
+  --error: #ff9090;
+  --gutter: #67676e;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px system-ui,
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+header,
+nav,
+.tools,
+button,
+a,
+label,
+.title,
+.bar,
+#tabs,
+.group {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: 54px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+  gap: 20px;
+  flex: none;
+}
+.title {
+  gap: 8px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+b {
+  font:
+    700 20px ui-monospace,
+    monospace;
+  letter-spacing: -1px;
+  color: var(--ink);
+}
+.logo {
+  width: 26px;
+  height: 26px;
+  background: var(--ink);
+  mask: url(./favicon.svg) center / contain no-repeat;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.7;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.group {
+  gap: 12px;
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.tools {
+  margin-left: auto;
+  gap: 4px;
+}
+button,
+a,
+select {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: transparent;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 6px;
+  gap: 7px;
+  height: 32px;
+}
+button,
+a,
+label {
+  color: var(--quiet);
+  font-size: 13px;
+}
+button:enabled:hover,
+a:hover,
+label:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+label {
+  position: relative;
+  border-radius: 6px;
+}
+select {
+  appearance: none;
+  padding: 4px 23px 4px 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+label svg {
+  position: absolute;
+  right: 5px;
+  width: 14px;
+  pointer-events: none;
+}
+label[for="size"] {
+  padding-left: 8px;
+}
+option {
+  background: var(--bg);
+}
+main {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.bar + .bar,
+#output {
+  border-left: 1px solid var(--line);
+}
+.bar {
+  padding: 0 14px 0 20px;
+  height: 41px;
+  flex: none;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 550;
+  border-bottom: 1px solid var(--line);
+}
+
+#message {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 400;
+}
+#copy {
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: 500;
+  height: 28px;
+}
+#copy:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.editor {
+  min-height: 0;
+  min-width: 0;
+}
+.editor .cm-editor {
+  height: 100%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+}
+.editor .cm-scroller {
+  position: relative;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  line-height: 1.7;
+}
+.editor .cm-content {
+  padding: 14px 0;
+}
+.editor .cm-line {
+  padding: 0 16px;
+}
+.editor .cm-gutters {
+  background: none;
+  color: var(--gutter);
+  border: none;
+  font-size: 13px;
+}
+.editor .cm-lineNumbers .cm-gutterElement {
+  min-width: 40px;
+}
+.editor .cm-focused {
+  outline: none;
+}
+.editor .cm-focused .cm-activeLine {
+  background: var(--hover);
+}
+.editor .cm-cursor {
+  border-color: var(--accent);
+}
+
+button[data-feedback] svg {
+  display: none;
+}
+button[data-feedback]::before {
+  content: "✓";
+  width: 17px;
+  color: var(--accent);
+}
+button[data-feedback="Copy failed"]::before {
+  content: "!";
+  color: var(--error);
+}
+#replay {
+  margin-left: auto;
+}
+#tabs {
+  display: none;
+}
+#error:empty {
+  display: none;
+}
+#error {
+  position: absolute;
+  z-index: 2;
+  inset: auto 12px 12px calc(50% + 12px);
+  max-height: 30%;
+  padding: 9px 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 6%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--error) 25%, var(--bg));
+  border-radius: 6px;
+  font: 400 13px/1.5 ui-monospace, monospace;
+}
+#outputbar:has(#error:not(:empty)) ~ #output {
+  opacity: 0.5;
+}
+@media (min-width: 901px) {
+  #copy {
+    width: 120px;
+    justify-content: center;
+  }
+}
+@media (min-width: 741px) {
+  #share {
+    width: 120px;
+    justify-content: center;
+  }
+}
+.editor .shiki-magic-move-container {
+  position: absolute;
+  top: 0;
+  padding: 14px 16px;
+  pointer-events: none;
+}
+.cm-scroller:has(.shiki-magic-move-container) .cm-content {
+  visibility: hidden;
+}
+@media (max-width: 900px) {
+  #replay span,
+  #copy span {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 6px 10px;
+  }
+  .group {
+    order: 3;
+    width: 100%;
+    padding: 0;
+    border: none;
+    justify-content: space-between;
+  }
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar + .bar,
+  #output {
+    border: 0;
+  }
+  .bar:first-child,
+  .output-title,
+  body:not(.result) #output,
+  body.result #input {
+    display: none;
+  }
+  #outputbar {
+    padding: 0 8px;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  #error {
+    position: static;
+    max-height: 38px;
+    padding: 0 4px;
+    border: none;
+    background: none;
+    font-size: 12px;
+  }
+  #error:not(:empty) ~ * {
+    display: none;
+  }
+  #tabs {
+    display: flex;
+  }
+  #tabs button[aria-pressed="true"] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #message {
+    margin-left: 4px;
+  }
+  #share span {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  #message span {
+    display: none;
+  }
+}
