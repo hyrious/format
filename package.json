@@ -1,6 +1,6 @@
 {
   "name": "@hyrious/format",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Opinionated JavaScript and TypeScript formatter",
   "author": "hyrious <hyrious@outlook.com>",
   "license": "MIT",
