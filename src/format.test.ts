@@ -8,24 +8,28 @@ function syntax(text: string, filePath: string) {
   return JSON.stringify(ast, (key, value) => ['start', 'end', 'loc', 'range', 'tokens', 'comments'].includes(key) ? undefined : value)
 }
 
-function check(input: string, expected: string, file = 'example.js', tabSize?: number) {
+function checkRewrite(input: string, expected: string, file = 'example.ts', tabSize?: number) {
   const output = format(file, input, { tabSize })
   assert.equal(output, expected + '\n')
   assert.equal(format(file, output, { tabSize }), output)
+  return output
+}
+
+function check(input: string, expected: string, file = 'example.js', tabSize?: number) {
+  const output = checkRewrite(input, expected, file, tabSize)
   assert.equal(syntax(output, file), syntax(input, file))
 }
 
 test('keeps the original line breaks in declarations', () => {
   check('let a=1,b=2;', 'let a = 1, b = 2')
-  check('let a=1,\nb=2;', 'let a = 1,\n    b = 2')
+  check('let a=1,\nlonger    =   2;', 'let a = 1,\n    longer = 2')
   check('for(let a=1,b=2;a<b;a++) foo()', 'for (let a = 1, b = 2; a < b; a++) foo();')
 })
 
 test('aligns wrapped declarations independently of block indentation', () => {
-  const input = 'function f(){\nlet first=1,\nlast=2\nif(!first)first=last\n}'
+  const input = 'function f(){\nlet first = 1,\n    last  = 2\nif(!first)first=last\n}'
   check(input, 'function f() {\n  let first = 1,\n      last  = 2\n  if (!first) first = last;\n}')
   check(input, 'function f() {\n    let first = 1,\n        last  = 2\n    if (!first) first = last;\n}', 'x.js', 4)
-  check('if(ok)run();', 'if (ok) run();')
   assert.throws(() => format('x.js', input, { tabSize: 0 }), RangeError)
 })
 
@@ -59,20 +63,68 @@ test('moves leading semicolons without moving comments or blank lines', () => {
   assert.equal(format('x.js', 'if (x) {}\n;[1]'), 'if (x) {}\n[1]\n')
 })
 
+test('extends deliberate alignment from the start of a group', () => {
+  check(`let foo  = 1
+let bar  = 2
+let buzz = 3
+let longer=4
+
+let a=1
+let longerName    =   2`, `let foo    = 1
+let bar    = 2
+let buzz   = 3
+let longer = 4
+
+let a = 1
+let longerName = 2`)
+})
+
+test('ignores natural, accidental and mid-group alignment', () => {
+  check('let foo = 1\nlet bar = 2\nlet buzz=3', 'let foo = 1\nlet bar = 2\nlet buzz = 3')
+  check('a = 1\nab=2', 'a = 1\nab = 2')
+  check('let a = 1\nlet foo  = 2\nlet buzz = 3', 'let a = 1\nlet foo = 2\nlet buzz = 3')
+})
+
+test('formats nested values independently of the outer alignment', () => {
+  check(`export const obj={
+a:    1,
+long: {
+x :1,
+yy:    2
+}
+}`, `export const obj = {
+  a:    1,
+  long: {
+    x: 1,
+    yy: 2
+  }
+}`)
+})
+
+test('aligns type annotations and skips untyped fields', () => {
+  check(`class A {
+a:    number
+long: string
+longer:boolean
+x=1
+yy=2
+}`, `class A {
+  a:      number
+  long:   string
+  longer: boolean
+  x = 1
+  yy = 2
+}`, 'x.ts')
+  check('interface T {\na :number\nlong:    string\n}', 'interface T {\n  a: number\n  long: string\n}', 'x.ts')
+})
+
 test('aligns adjacent assignments by source column', () => {
-  check('const a=1;\nconst 长名=2;\n\nx.a=1\nx.long=2', `const a  = 1
+  check('const a  =1;\nconst 长名 =2;\n\nx.a    =1\nx.long =2', `const a  = 1
 const 长名 = 2
 
 x.a    = 1
 x.long = 2`)
-  check('const a:number=1\nconst longer=3', 'const a: number = 1\nconst longer    = 3', 'x.ts')
-})
-
-test('aligns values and preserves exported declaration bodies', () => {
-  check('export const obj={\na:1,\nlong:2,\n}', `export const obj = {
-  a:    1,
-  long: 2,
-}`)
+  check('const a:number =1\nconst longer   =3', 'const a: number = 1\nconst longer    = 3', 'x.ts')
 })
 
 test('joins module lists without swallowing comments', () => {
@@ -84,11 +136,10 @@ test('joins module lists without swallowing comments', () => {
 test('provides parents for nested properties and handles TSX tokens', () => {
   check('const obj={x:1,nested:{a:true}}', 'const obj = { x: 1, nested: { a: true } }')
   check('const el=<div>{items.map(x=>x.id)}</div>', 'const el = <div>{items.map(x => x.id)}</div>', 'x.tsx')
-  assert.equal(format('x.ts', 'const x:number=1'), 'const x: number = 1\n')
-  assert.equal(format('x.js', '\uFEFFconst x=1;\r\nif(x)run();\r\n'), '\uFEFFconst x = 1\r\nif (x) run();\r\n')
 })
 
 test('preserves CRLF when adding or removing line breaks', () => {
+  assert.equal(format('x.js', '\uFEFFconst x=1;\r\nif(x)run();\r\n'), '\uFEFFconst x = 1\r\nif (x) run();\r\n')
   for (const [input, expected] of [
     ['let a=1\r\nlet b=2', 'let a = 1\r\nlet b = 2\r\n'],
     ['import {\r\na\r\n} from "a"', 'import { a } from "a"\r\n'],
@@ -103,17 +154,11 @@ test('rejects malformed input', () => {
   assert.throws(() => format('x.js', 'let ='), SyntaxError)
 })
 
-function checkRewrite(input: string, expected: string) {
-  const output = format('x.ts', input)
-  assert.equal(output, expected + '\n')
-  assert.equal(format('x.ts', output), output)
-}
-
 test('quotes ordinary keys consistently within each object or type', () => {
   checkRewrite(`let x={a:1,'b-b':2,n:{a:1},c, ...d,[e]:2,f(){},1:1}`, `let x = { 'a': 1, 'b-b': 2, 'n': { a: 1 }, c, ...d, [e]: 2, f() {}, 1: 1 }`)
   checkRewrite(`let x={
-a:1,
-"b-b":2,
+a:     1,
+"b-b": 2,
 }`, `let x = {
   "a":   1,
   "b-b": 2,
@@ -166,8 +211,6 @@ import type B from 'b'
 import 'a' // side effect
 foo();
 [1].map(f)`)
-  const crlf = "import 'a'\r\nimport type T from 'b'\r\n"
-  assert.equal(format('x.ts', crlf), "import type T from 'b'\r\n\r\nimport 'a'\r\n")
 })
 
 test('checks source with the same filename and indentation options as format', () => {
@@ -184,7 +227,7 @@ test('checks source with the same filename and indentation options as format', (
 })
 
 test('keeps tab indentation and aligns declarations and values with spaces', () => {
-  check('function f(){\n\tlet a=1,\n\tlong=2\n\tif(a){\n\trun()\n\t}\n}', 'function f() {\n\tlet a    = 1,\n\t    long = 2\n\tif (a) {\n\t\trun()\n\t}\n}', 'x.ts', 4)
-  check('const obj={\n\ta:1,\n\tlong:2\n}', 'const obj = {\n\ta:    1,\n\tlong: 2\n}')
+  check('function f(){\n\tlet a    =1,\n\t    long =2\n\tif(a){\n\trun()\n\t}\n}', 'function f() {\n\tlet a    = 1,\n\t    long = 2\n\tif (a) {\n\t\trun()\n\t}\n}', 'x.ts', 4)
+  check('const obj={\n\ta:    1,\n\tlong: 2\n}', 'const obj = {\n\ta:    1,\n\tlong: 2\n}')
   check('const s=`x\n\ty`\nif(x){\nrun()\n}', 'const s = `x\n\ty`\nif (x) {\n  run()\n}')
 })

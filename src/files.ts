@@ -12,11 +12,11 @@ interface FileOptions {
 
 export function fileSelection(paths: string[], options: FileOptions) {
   const disabled = options.noIgnore?.split(',') ?? []
-  const cli      = !disabled.includes('all') && !disabled.includes('cli')
-  const vcs      = !disabled.includes('all') && !disabled.includes('vcs')
-  const cwd      = process.cwd()
-  const include  = paths.filter(path => !path.startsWith('!'))
-  const exclude  = cli ? paths.filter(path => path.startsWith('!')).map(path => resolve(path.slice(1))) : []
+  const cli = !disabled.includes('all') && !disabled.includes('cli')
+  const vcs = !disabled.includes('all') && !disabled.includes('vcs')
+  const cwd = process.cwd()
+  const include = paths.filter(path => !path.startsWith('!'))
+  const exclude = cli ? paths.filter(path => path.startsWith('!')).map(path => resolve(path.slice(1))) : []
   const defaults = existsSync('.hfmtignore') ? ['.hfmtignore'] : []
   const patterns = cli ? options.ignorePaths ?? defaults : []
   const custom = patterns.map(path => ({
@@ -30,7 +30,8 @@ export function fileSelection(paths: string[], options: FileOptions) {
     if (exclude.some(pattern => matchesGlob(file, pattern))) return true;
     for (const { dir, matcher } of custom) {
       const path = relative(dir, file)
-      if (path && path != '..' && !path.startsWith('..' + sep) && !isAbsolute(path) && matcher.ignores(path + suffix)) return true;
+      if (!path || path == '..' || path.startsWith('..' + sep) || isAbsolute(path)) continue;
+      if (matcher.ignores(path + suffix)) return true;
     }
     // Explicit file arguments bypass VCS ignores, as in oxfmt.
     if (explicit || file == cwd) return false;

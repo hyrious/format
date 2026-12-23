@@ -1,15 +1,35 @@
-import type { Node, Position, Program, SourceLocation } from 'estree'
+import type { BaseNode, Node, Position, Program, SourceLocation } from 'estree'
 
 import { visitorKeys } from '@typescript-eslint/visitor-keys'
 import { OxcSyntaxError, parse } from 'eslint-parser-oxc'
 
 export type Range = [number, number]
 type Span = { range?: Range }
-interface Token {
+export interface Token {
   type:  string
   value: string
   range: Range
   loc:   SourceLocation
+}
+
+// ESTree omits the TypeScript members returned by the parser.
+export interface TypeMember extends BaseNode {
+  type: `TS${string}`
+  key?: Node
+  computed?: boolean
+  typeAnnotation?: Node
+}
+
+type TypeBody =
+  | { type: 'TSInterfaceBody', body: TypeMember[] }
+  | { type: 'TSTypeLiteral', members: TypeMember[] }
+
+export function objectMembers(node: Node | TypeBody) {
+  switch (node.type) {
+    case 'ObjectExpression': return node.properties
+    case 'TSInterfaceBody': return node.body
+    case 'TSTypeLiteral': return node.members
+  }
 }
 
 type Filter = (token: Token) => boolean
@@ -28,13 +48,13 @@ function lowerBound(tokens: Token[], offset: number) {
 // The subset of ESLint's SourceCode used by the enabled Stylistic rules.
 export class Source {
   readonly isESTree = true
-  readonly text:              string
-  readonly ast:               Omit<Program, 'tokens' | 'comments'> & { tokens: Token[], comments: Token[] }
+  readonly text: string
+  readonly ast: Omit<Program, 'tokens' | 'comments'> & { tokens: Token[], comments: Token[] }
   readonly tokensAndComments: Token[]
-  readonly newline:           string
-  readonly lines:             string[] = []
-  readonly nodes:             Node[] = []
-  private readonly events:    number[] = []
+  readonly newline: string
+  readonly lines: string[] = []
+  readonly nodes: Node[] = []
+  private readonly events: number[] = []
   private readonly starts = [0]
 
   constructor(text: string, filePath: string) {
@@ -138,8 +158,14 @@ export class Source {
   getFirstTokens(n: Span, o?: Options) { return this.select(...n.range!, o) }
   getLastTokens(n: Span, o?: Options) { return this.select(...n.range!, o, true) }
   getTokensAfter(n: Span, o?: Options) { return this.select(n.range![1], Infinity, o) }
-  getCommentsBefore(n: Span) { return this.select(this.getTokenBefore(n)?.range[1] ?? 0, n.range![0], { includeComments: true }) }
-  getCommentsAfter(n: Span) { return this.select(n.range![1], this.getTokenAfter(n)?.range[0] ?? Infinity, { includeComments: true }) }
+  getCommentsBefore(n: Span) {
+    const start = this.getTokenBefore(n)?.range[1] ?? 0
+    return this.select(start, n.range![0], { includeComments: true })
+  }
+  getCommentsAfter(n: Span) {
+    const end = this.getTokenAfter(n)?.range[0] ?? Infinity
+    return this.select(n.range![1], end, { includeComments: true })
+  }
   getCommentsInside(n: Span) { return this.ast.comments.filter(t => n.range![0] <= t.range[0] && t.range[1] <= n.range![1]) }
   commentsExistBetween(a: Span, b: Span) {
     const comments = this.ast.comments

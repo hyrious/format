@@ -1,8 +1,7 @@
 import type { Identifier, Node } from 'estree'
 
 import stylistic from '@stylistic/eslint-plugin'
-import { organizeImports } from './imports.ts'
-import { Source, type Range } from './source.ts'
+import { objectMembers, type Range, Source } from './source.ts'
 
 export interface Edit {
   range: Range
@@ -12,25 +11,25 @@ export interface Edit {
 interface Span { range: Range }
 
 const fixer = {
-  replaceTextRange:      (range: Range, text: string): Edit => ({ range, text }),
-  replaceText:           (node: Span, text: string) => fixer.replaceTextRange(node.range, text),
-  removeRange:           (range: Range) => fixer.replaceTextRange(range, ''),
-  remove:                (node: Span) => fixer.removeRange(node.range),
+  replaceTextRange: (range: Range, text: string): Edit => ({ range, text }),
+  replaceText: (node: Span, text: string) => fixer.replaceTextRange(node.range, text),
+  removeRange: (range: Range) => fixer.replaceTextRange(range, ''),
+  remove: (node: Span) => fixer.removeRange(node.range),
   insertTextBeforeRange: ([start]: Range, text: string) => fixer.replaceTextRange([start, start], text),
-  insertTextAfterRange:  ([, end]: Range, text: string) => fixer.replaceTextRange([end, end], text),
-  insertTextBefore:      (node: Span, text: string) => fixer.insertTextBeforeRange(node.range, text),
-  insertTextAfter:       (node: Span, text: string) => fixer.insertTextAfterRange(node.range, text),
+  insertTextAfterRange: ([, end]: Range, text: string) => fixer.replaceTextRange([end, end], text),
+  insertTextBefore: (node: Span, text: string) => fixer.insertTextBeforeRange(node.range, text),
+  insertTextAfter: (node: Span, text: string) => fixer.insertTextAfterRange(node.range, text),
 }
 
 type Listener = (node: Node) => void
 type Fix = (tools: typeof fixer) => Edit | Iterable<Edit> | null
 interface Rule {
   create(context: {
-    sourceCode:      Source
-    filename:        string
-    options:         unknown[]
+    sourceCode: Source
+    filename: string
+    options: unknown[]
     languageOptions: { ecmaVersion: number, parserOptions: { ecmaFeatures: { jsx: boolean } } }
-    report:          (diagnostic: { fix?: Fix }) => void
+    report: (diagnostic: { fix?: Fix }) => void
   }): Record<string, Listener>
 }
 
@@ -61,25 +60,14 @@ export function applyEdits(text: string, edits: Edit[], newline = '\n') {
   return output + text.slice(offset)
 }
 
-interface TypeMember {
-  type:      string
-  key?:      Node
-  computed?: boolean
-}
-
-type TypeBody =
-  | { type: 'TSInterfaceBody', body: TypeMember[] }
-  | { type: 'TSTypeLiteral', members: TypeMember[] }
-
-function quoteProps(source: Source, node: Node | TypeBody, groups: Edit[][]) {
-  if (node.type != 'ObjectExpression' && node.type != 'TSInterfaceBody' && node.type != 'TSTypeLiteral') return;
-  const members            = node.type == 'ObjectExpression' ? node.properties : node.type == 'TSInterfaceBody' ? node.body : node.members
+function quoteProps(source: Source, node: Node, groups: Edit[][]) {
+  const members = objectMembers(node)
+  if (!members) return;
   const keys: Identifier[] = []
   let quote = ''
   for (const member of members) {
-    if (!('key' in member) || member.computed) continue;
-    if ('method' in member && (member.method || member.shorthand)) continue;
     if (member.type != 'Property' && member.type != 'TSPropertySignature') continue;
+    if (member.computed || (member.type == 'Property' && (member.method || member.shorthand))) continue;
     const key = member.key
     if (key?.type == 'Identifier') keys.push(key);
     if (key?.type == 'Literal' && typeof key.value == 'string') quote ||= source.text[key.range![0]];
@@ -108,7 +96,7 @@ function inlineBody(source: Source, node: Node & { parent?: Node }, groups: Edit
       return false
   }
   if (node.type == 'DoWhileStatement') return false;
-  const previous       = source.getTokenBefore(node)!
+  const previous = source.getTokenBefore(node)!
   const { start, end } = node.loc!
   if (previous.range[1] == node.range![0]) groups.push([fixer.insertTextAfter(previous, ' ')]);
   if (previous.loc.end.line != start.line || start.line != end.line) return false;
@@ -131,13 +119,12 @@ function moveSemicolons(source: Source, groups: Edit[][]) {
 }
 
 export function normalize(source: Source, filename: string, rules: Record<string, unknown[]>) {
-  const languageOptions = { ecmaVersion: 2025, parserOptions: { ecmaFeatures: { jsx: /\.[jt]sx$/.test(filename) } } }
-  const { newline }     = source
-  const organized       = organizeImports(source)
-  if (organized != source.text) source = new Source(organized, filename);
+  const jsx = /\.[jt]sx$/.test(filename)
+  const languageOptions = { ecmaVersion: 2025, parserOptions: { ecmaFeatures: { jsx } } }
+  const { newline } = source
   for (let pass = 0; pass < 10; pass++) {
     const groups: Edit[][] = []
-    const handlers         = new Map<string, Listener[]>()
+    const handlers = new Map<string, Listener[]>()
     function report({ fix }: { fix?: Fix }) {
       const result = fix?.(fixer)
       if (!result) return;
@@ -146,7 +133,7 @@ export function normalize(source: Source, filename: string, rules: Record<string
     }
 
     for (const [name, options] of Object.entries(rules)) {
-      const rule      = (stylistic.rules as unknown as Record<string, Rule>)[name]
+      const rule = (stylistic.rules as unknown as Record<string, Rule>)[name]
       const listeners = rule.create({ sourceCode: source, filename, languageOptions, options, report })
       for (const [selector, fn] of Object.entries(listeners)) {
         const listener: Listener = name == 'semi' ? node => {

@@ -36,8 +36,8 @@ export function organizeImports(source: Source) {
   const { text, ast, newline } = source
   if (!ast.body.some(isTypeImport)) return text;
   const types: string[] = []
-  const first           = ast.body.find(node => !('directive' in node && node.directive))!
-  const start           = startOf(source, first)
+  const first = ast.body.find(node => !('directive' in node && node.directive))!
+  const start = startOf(source, first)
   let offset = start
   let rest   = ''
   for (const [i, node] of ast.body.entries()) {

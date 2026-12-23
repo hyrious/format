@@ -23,7 +23,7 @@ for (const input of Object.keys(metafile.outputs['dist/format.js'].inputs)) {
 const licenses = new Map<string, string[]>()
 for (const dir of [...packages].sort()) {
   const licenseFile = dir.endsWith('/ignore') ? 'LICENSE-MIT' : 'LICENSE'
-  const text        = (await readFile(`${dir}/${licenseFile}`, 'utf8')).trimEnd()
+  const text = (await readFile(`${dir}/${licenseFile}`, 'utf8')).trimEnd()
   if (!licenses.has(text)) licenses.set(text, []);
   licenses.get(text)!.push(dir.split('node_modules/').pop()!)
 }

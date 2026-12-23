@@ -45,18 +45,18 @@ function main() {
       return arg
     }),
     allowPositionals: true,
-    options:          {
-      'help':                          { type: 'boolean', short: 'h' },
-      'version':                       { type: 'boolean', short: 'V' },
-      'write':                         { type: 'boolean' },
-      'check':                         { type: 'boolean' },
-      'list-different':                { type: 'boolean' },
-      'tab-size':                      { type: 'string' },
-      'stdin-filepath':                { type: 'string' },
-      'ignore-path':                   { type: 'string', multiple: true },
+    options: {
+      'help': { type: 'boolean', short: 'h' },
+      'version': { type: 'boolean', short: 'V' },
+      'write': { type: 'boolean' },
+      'check': { type: 'boolean' },
+      'list-different': { type: 'boolean' },
+      'tab-size': { type: 'string' },
+      'stdin-filepath': { type: 'string' },
+      'ignore-path': { type: 'string', multiple: true },
       'no-error-on-unmatched-pattern': { type: 'boolean' },
-      'with-node-modules':             { type: 'boolean' },
-      'no-ignore':                     { type: 'string' },
+      'with-node-modules': { type: 'boolean' },
+      'no-ignore': { type: 'string' },
     },
   })
   if (values.version) return console.log(`${pkg.name}, ${pkg.version}`);
@@ -70,7 +70,9 @@ function main() {
   }
   const size    = values['tab-size']
   const tabSize = size == null ? undefined : Number(size)
-  if (tabSize != null && (!Number.isSafeInteger(tabSize) || tabSize < 1)) throw new Error('--tab-size must be a positive integer');
+  if (tabSize != null && (!Number.isSafeInteger(tabSize) || tabSize < 1)) {
+    throw new Error('--tab-size must be a positive integer')
+  }
 
   const indent = editorConfig()
   const selection = fileSelection(positionals, {

@@ -34,7 +34,13 @@ test('CLI prints help and version and rejects incompatible arguments', t => {
   for (const flag of ['-v', '-V', '--version']) {
     assert.equal(run([flag]).stdout, pkg.name + ', ' + pkg.version + '\n')
   }
-  for (const args of [['--write', '--check'], ['--list-different', '--check'], ['--tab-size', '0'], ['--write', '--stdin-filepath', 'a.js'], ['--unknown']]) {
+  for (const args of [
+    ['--write', '--check'],
+    ['--list-different', '--check'],
+    ['--tab-size', '0'],
+    ['--write', '--stdin-filepath', 'a.js'],
+    ['--unknown'],
+  ]) {
     assert.match(run(args, 1).stderr, /^hfmt:/)
   }
   assert.match(run(['missing.ts'], 2).stderr, /No matching files/)
@@ -51,12 +57,12 @@ test('CLI only reads stdin in --stdin-filepath mode', t => {
 
 test('CLI checks, lists and writes each matching file once', t => {
   const { run, read } = project(t, {
-    'src/a.ts':              'let x=1',
-    'src/sub/b.jsx':         'const x=<div/>',
-    'src/c.mts':             'export {}\n',
-    'src/data.json':         '{}',
+    'src/a.ts': 'let x=1',
+    'src/sub/b.jsx': 'const x=<div/>',
+    'src/c.mts': 'export {}\n',
+    'src/data.json': '{}',
     'node_modules/lib/x.js': 'let x=2',
-    '.git/config.js':        'bad !!',
+    '.git/config.js': 'bad !!',
   })
   assert.equal(run(['--list-different', 'src', '!**/*.jsx'], 1).stdout, join('src', 'a.ts') + '\n')
   assert.match(run(['--check'], 1).stdout, /2 of 3/)
@@ -107,7 +113,7 @@ test('CLI resolves indentation per file and keeps tabs', t => {
 
 test('CLI reports syntax errors without overwriting invalid files', t => {
   const { run, read } = project(t, { 'bad.js': 'let =', 'good.js': 'let x=1' })
-  const result        = run(['--write', '.'], 2)
+  const result = run(['--write', '.'], 2)
   assert.match(result.stderr, /^bad.js:1:\d+ /)
   assert.equal(read('bad.js'), 'let =')
   assert.equal(read('good.js'), 'let x = 1\n')

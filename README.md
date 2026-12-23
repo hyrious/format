@@ -9,7 +9,9 @@ This package bundles [`@stylistic/eslint-plugin`](https://github.com/eslint-styl
 
 ## Style
 
-Preserve declaration line breaks. Use Go-style alignment and `quoteProps: 'consistent'`.
+Preserve declaration line breaks and use `quoteProps: 'consistent'`.
+
+Enable Go-style alignment with at least 2 leading manual alignments.
 
 ```js
 let x = 0, y = 0
