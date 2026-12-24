@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { getFileInfo } from './cli.ts'
 import pkg from '../package.json' with { type: 'json' }
 
 const cli = fileURLToPath(new URL('./cli.ts', import.meta.url))
@@ -25,7 +26,7 @@ function project(t: TestContext, files: Record<string, string> = {}) {
     if (status == 0) assert.equal(result.stderr, '');
     return result
   }
-  return { run, read: (name: string) => readFileSync(join(cwd, name), 'utf8') }
+  return { cwd, run, read: (name: string) => readFileSync(join(cwd, name), 'utf8') }
 }
 
 test('CLI prints help and version and rejects incompatible arguments', t => {
@@ -117,4 +118,26 @@ test('CLI reports syntax errors without overwriting invalid files', t => {
   assert.match(result.stderr, /^bad.js:1:\d+ /)
   assert.equal(read('bad.js'), 'let =')
   assert.equal(read('good.js'), 'let x = 1\n')
+})
+
+test('getFileInfo reads project settings for unsaved files without changing cwd', t => {
+  const { cwd } = project(t, {
+    '.git/HEAD':       '',
+    '.gitignore':      'build/\n',
+    '.hfmtignore':     '*.js\n!keep.js\n',
+    '.editorconfig':   'root = true\n[*.ts]\nindent_size = 4\n',
+    'src/.gitignore':  '/skip.ts\n',
+    'lib/.hfmtignore': 'skip.ts\n',
+  })
+  const info = (name: string) => getFileInfo(join(cwd, name))
+  assert.deepEqual(info('src/app.ts'), { supported: true, ignored: false, tabSize: 4 })
+  assert.equal(info('src/data.json').supported, false)
+  for (const name of ['src/x.js', 'src/skip.ts', 'lib/skip.ts', 'build/a.ts', 'node_modules/x/a.ts']) {
+    assert.equal(info(name).ignored, true, name)
+  }
+  assert.equal(info('src/keep.js').ignored, false)
+  assert.equal(info('lib/x.js').ignored, false)
+  writeFileSync(join(cwd, '.hfmtignore'), 'src/app.ts\n')
+  writeFileSync(join(cwd, '.editorconfig'), 'root = true\n[*.ts]\nindent_size = 3\n')
+  assert.deepEqual(info('src/app.ts'), { supported: true, ignored: true, tabSize: 3 })
 })

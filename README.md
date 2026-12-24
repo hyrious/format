@@ -95,6 +95,22 @@ check('app.ts', code) // => true
 
 Both functions are synchronous. The filename selects the parser. Pass `{ tabSize: 4 }` as the third argument to override the default of 2 spaces.
 
+If you're writing an editor plugin, pass the full path to `getFileInfo`.
+The file doesn't have to exist yet.
+
+```js
+import { format, getFileInfo } from '@hyrious/format'
+
+const { supported, ignored, tabSize } = getFileInfo(filename)
+if (supported && !ignored) {
+  text = format(filename, text, { tabSize })
+}
+```
+
+Each call reads the nearest `.hfmtignore` up to the Git root and checks
+`.gitignore` as a directory scan would. `tabSize` comes from `.editorconfig`
+and is `undefined` if no indentation width is set.
+
 ## License
 
 MIT @ [hyrious](https://github.com/hyrious)

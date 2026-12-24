@@ -7,7 +7,8 @@ import { editorConfig } from './editorconfig.ts'
 import { fileSelection, supported } from './files.ts'
 import { format } from './format.ts'
 
-export { format, check } from './format.ts'
+export { getFileInfo, type FileInfo } from './files.ts'
+export { format, check, type FormatOptions } from './format.ts'
 
 const help = `Usage: hfmt [options] [paths...]
 
